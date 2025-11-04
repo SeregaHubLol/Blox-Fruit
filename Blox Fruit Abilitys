@@ -1,0 +1,236 @@
+local player = game.Players.LocalPlayer
+local lighting = game:GetService("Lighting")
+local uis = game:GetService("UserInputService")
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "BloxFruitGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- ESP Button
+local espButton = Instance.new("ImageButton")
+espButton.Name = "ESP"
+espButton.Size = UDim2.new(0, 58, 0, 58)
+espButton.Position = UDim2.new(0.451, 0, 0.809, 0)
+espButton.BackgroundTransparency = 0.6
+espButton.BackgroundColor3 = Color3.new(0, 0, 0)
+espButton.Image = "rbxassetid://75168807006283"
+espButton.Parent = gui
+
+local labelE = Instance.new("TextLabel")
+labelE.Size = UDim2.new(0, 20, 0, 20)
+labelE.Position = UDim2.new(0, 0, 0, 0)
+labelE.BackgroundColor3 = Color3.new(0, 0, 0)
+labelE.BackgroundTransparency = 0.6
+labelE.Text = "E"
+labelE.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+labelE.TextSize = 14
+labelE.TextColor3 = Color3.new(1, 1, 1)
+labelE.Parent = espButton
+
+-- Dash Button
+local dashButton = Instance.new("ImageButton")
+dashButton.Name = "Dash"
+dashButton.Size = UDim2.new(0, 58, 0, 58)
+dashButton.Position = UDim2.new(0.505, 0, 0.809, 0)
+dashButton.BackgroundTransparency = 0.6
+dashButton.BackgroundColor3 = Color3.new(0, 0, 0)
+dashButton.Image = "rbxassetid://131933631071643"
+dashButton.Parent = gui
+
+local labelR = Instance.new("TextLabel")
+labelR.Size = UDim2.new(0, 20, 0, 20)
+labelR.Position = UDim2.new(0, 0, 0, 0)
+labelR.BackgroundColor3 = Color3.new(0, 0, 0)
+labelR.BackgroundTransparency = 0.6
+labelR.Text = "R"
+labelR.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+labelR.TextSize = 14
+labelR.TextColor3 = Color3.new(1, 1, 1)
+labelR.Parent = dashButton
+
+-- Скругления
+for _, obj in ipairs({espButton, dashButton, labelE, labelR}) do
+	local corner = Instance.new("UICorner")
+	corner.Parent = obj
+end
+
+-- ESP logic
+local espEnabled = false
+
+local function applyEffects()
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "ESP_Blur"
+	blur.Size = 12
+	blur.Parent = lighting
+
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "ESP_Color"
+	cc.TintColor = Color3.fromRGB(80, 80, 80)
+	cc.Brightness = -0.15
+	cc.Contrast = 0.05
+	cc.Saturation = -0.1
+	cc.Parent = lighting
+end
+
+local function removeEffects()
+	for _, v in ipairs(lighting:GetChildren()) do
+		if v.Name == "ESP_Blur" or v.Name == "ESP_Color" then
+			v:Destroy()
+		end
+	end
+end
+
+local function applyESP(model)
+	if not model:FindFirstChild("Humanoid") then return end
+
+	if not model:FindFirstChild("ESP_Highlight") then
+		local hl = Instance.new("Highlight")
+		hl.Name = "ESP_Highlight"
+		hl.FillColor = Color3.fromRGB(255, 0, 0)
+		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Adornee = model
+		hl.Parent = model
+	end
+
+	if not model:FindFirstChild("ESP_Name") then
+		local hrp = model:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "ESP_Name"
+		gui.Size = UDim2.new(0, 200, 0, 30)
+		gui.StudsOffset = Vector3.new(0, 3, 0)
+		gui.AlwaysOnTop = true
+		gui.Adornee = hrp
+		gui.Parent = model
+
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, 0, 1, 0)
+		label.BackgroundTransparency = 1
+		label.Text = model.Humanoid.DisplayName or model.Name
+		label.TextColor3 = Color3.fromRGB(255, 0, 0)
+		label.TextStrokeTransparency = 0.5
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.Parent = gui
+	end
+end
+
+local function removeESP(model)
+	local hl = model:FindFirstChild("ESP_Highlight")
+	if hl then hl:Destroy() end
+
+	local gui = model:FindFirstChild("ESP_Name")
+	if gui then gui:Destroy() end
+end
+
+local function toggleESP()
+	espEnabled = not espEnabled
+
+	if espEnabled then
+		applyEffects()
+		for _, model in ipairs(workspace:GetDescendants()) do
+			if model:IsA("Model") and model:FindFirstChild("Humanoid") then
+				local plr = game.Players:GetPlayerFromCharacter(model)
+				if not plr or plr ~= player then
+					applyESP(model)
+				end
+			end
+		end
+	else
+		removeEffects()
+		for _, model in ipairs(workspace:GetDescendants()) do
+			if model:IsA("Model") and model:FindFirstChild("Humanoid") then
+				removeESP(model)
+			end
+		end
+	end
+end
+
+-- ESP toggle
+espButton.MouseButton1Click:Connect(toggleESP)
+uis.InputBegan:Connect(function(input, gp)
+	if not gp and input.KeyCode == Enum.KeyCode.E then
+		toggleESP()
+	end
+end)
+
+-- Dash placeholder
+dashButton.MouseButton1Click:Connect(function()
+	print("Dash button clicked")
+end)
+
+uis.InputBegan:Connect(function(input, gp)
+	if not gp and input.KeyCode == Enum.KeyCode.R then
+		print("Dash key pressed")
+	end
+end)
+
+--------------------------------------------Dash script--------------------------------------------------
+local button = dashButton
+local dashDistance = 20
+local dashCooldown = 1
+local dashDuration = 0.1
+local isDashing = false
+local canDash = true
+
+local function getCharacter()
+	local char = player.Character or player.CharacterAdded:Wait()
+	return char, char:WaitForChild("HumanoidRootPart")
+end
+
+local function playDashSound(hrp)
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxassetid://5989939664"
+	sound.Volume = 10
+	sound.PlayOnRemove = true
+	sound.Parent = hrp
+	sound:Destroy()
+end
+
+local function createDashEffect()
+	local blur = Instance.new("BlurEffect")
+	blur.Size = 0
+	blur.Name = "DashBlur"
+	blur.Parent = lighting
+	local tween = game:GetService("TweenService"):Create(blur, TweenInfo.new(0.05), {Size = 8})
+	tween:Play()
+	tween.Completed:Connect(function()
+		tween = game:GetService("TweenService"):Create(blur, TweenInfo.new(dashDuration), {Size = 0})
+		tween:Play()
+		tween.Completed:Connect(function()
+			if blur then blur:Destroy() end
+		end)
+	end)
+end
+
+local function dash()
+	if not canDash or isDashing then return end
+	local char, hrp = getCharacter()
+	isDashing = true
+	canDash = false
+
+	createDashEffect()
+	playDashSound(hrp)
+
+	local lookVector = hrp.CFrame.LookVector
+	local targetPos = hrp.Position + lookVector * dashDistance
+	hrp.CFrame = CFrame.new(targetPos, targetPos + lookVector)
+
+	task.wait(dashDuration)
+	isDashing = false
+	task.wait(dashCooldown)
+	canDash = true
+end
+
+button.MouseButton1Click:Connect(dash)
+
+uis.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.KeyCode == Enum.KeyCode.R then
+		dash()
+	end
+end)
